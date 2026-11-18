@@ -1,0 +1,58 @@
+{
+  "_comment": "Shared by bocRules.test.ts and FieldOps test/core/cert/boc_rules_test.dart. Change both rule files when a vector changes.",
+  "measurement": [
+    { "raw": "Record in m; accept ≥ 2.3", "unit": "m", "op": ">=", "limit": 2.3, "min": null, "max": null, "design": false },
+    { "raw": "Record in mm/s; accept ≤ 4.5", "unit": "mm/s", "op": "<=", "limit": 4.5, "min": null, "max": null, "design": false },
+    { "raw": "Record in mm; accept 865 to 965", "unit": "mm", "op": "between", "limit": null, "min": 865, "max": 965, "design": false },
+    { "raw": "Record in % of design; accept -10 to 10", "unit": "% of design", "op": "between", "limit": null, "min": -10, "max": 10, "design": false },
+    { "raw": "Record in bar; compare with design value", "unit": "bar", "op": "design", "limit": null, "min": null, "max": null, "design": true },
+    { "raw": "Record in %LEL; accept ≤ 0", "unit": "%LEL", "op": "<=", "limit": 0, "min": null, "max": null, "design": false },
+    { "raw": "", "null": true }
+  ],
+  "photo": [
+    { "raw": "Always - min 2 (wide + close-up)", "rule": "always", "min": 2 },
+    { "raw": "Always - min 1", "rule": "always", "min": 1 },
+    { "raw": "Only if not satisfactory - min 1", "rule": "if_not_satisfactory", "min": 1 },
+    { "raw": "Photo of label / nameplate / document", "rule": "document", "min": 1 },
+    { "raw": "Optional", "rule": "optional", "min": 0 }
+  ],
+  "requiredPhotos": [
+    { "raw": "Only if not satisfactory - min 1", "status": "satisfactory", "need": 0 },
+    { "raw": "Only if not satisfactory - min 1", "status": "unsatisfactory", "need": 1 },
+    { "raw": "Always - min 2 (wide + close-up)", "status": "satisfactory", "need": 2 },
+    { "raw": "Always - min 2 (wide + close-up)", "status": "na", "need": 0 },
+    { "raw": "Photo of label / nameplate / document", "status": "pending_docs", "need": 1 },
+    { "raw": "Optional", "status": "unsatisfactory", "need": 0 }
+  ],
+  "reading": [
+    { "raw": "Record in m; accept ≥ 2.3", "reading": "2.4", "outcome": "pass" },
+    { "raw": "Record in m; accept ≥ 2.3", "reading": "2.2", "outcome": "fail" },
+    { "raw": "Record in mm/s; accept ≤ 4.5", "reading": 4.5, "outcome": "pass" },
+    { "raw": "Record in mm; accept 865 to 965", "reading": "1000", "outcome": "fail" },
+    { "raw": "Record in bar; compare with design value", "reading": "10.5", "design": "10", "outcome": "pass" },
+    { "raw": "Record in bar; compare with design value", "reading": "12", "design": "10", "outcome": "fail" },
+    { "raw": "Record in bar; compare with design value", "reading": "12", "outcome": "unknown" },
+    { "raw": "Record in m; accept ≥ 2.3", "reading": "", "outcome": "unknown" }
+  ],
+  "condition": [
+    { "appliesWhen": "Always", "key": null },
+    { "appliesWhen": "Buildings with gas", "key": "gas" },
+    { "appliesWhen": "Buildings with central gas", "key": "gas" },
+    { "appliesWhen": "Where suppression / gas present", "key": "cleanAgent|gas" },
+    { "appliesWhen": "Commercial kitchens", "key": "kitchen" },
+    { "appliesWhen": "Clad buildings", "key": "cladding" },
+    { "appliesWhen": "Where installed", "key": null }
+  ],
+  "verdict": [
+    { "name": "all blank", "items": [["Critical", null], ["Major", null]], "verdict": "not_started", "pct": 0 },
+    { "name": "blank Critical is open", "items": [["Critical", null], ["Major", "satisfactory"]], "verdict": "not_ready", "pct": 50 },
+    { "name": "Critical unsatisfactory", "items": [["Critical", "unsatisfactory"], ["Major", "satisfactory"]], "verdict": "not_ready", "pct": 50 },
+    { "name": "Critical not inspected is never a pass", "items": [["Critical", "not_inspected"], ["Major", "satisfactory"]], "verdict": "not_ready", "pct": 50 },
+    { "name": "Critical OK, Major blank", "items": [["Critical", "satisfactory"], ["Major", null]], "verdict": "in_progress", "pct": 50 },
+    { "name": "Critical OK, Major open", "items": [["Critical", "satisfactory"], ["Major", "rectification"]], "verdict": "conditional", "pct": 50 },
+    { "name": "Minor pending docs", "items": [["Critical", "satisfactory"], ["Minor", "pending_docs"]], "verdict": "conditional", "pct": 50 },
+    { "name": "N/A excluded from %", "items": [["Critical", "satisfactory"], ["Major", "na"]], "verdict": "ready", "pct": 100 },
+    { "name": "everything satisfactory", "items": [["Critical", "satisfactory"], ["Major", "satisfactory"], ["Minor", "satisfactory"]], "verdict": "ready", "pct": 100 },
+    { "name": "all N/A", "items": [["Critical", "na"]], "verdict": "ready", "pct": 0 }
+  ]
+}

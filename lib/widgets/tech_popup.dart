@@ -25,13 +25,20 @@ void showTechPopup(
   bool isError = false,
 }) {
   final overlay = Overlay.of(context, rootOverlay: true);
+  // The root overlay sits above any screen-level Theme: carry the caller's
+  // themes over (as showModalBottomSheet does). Without it a FieldOps screen
+  // shown inside the admin app (certification, lib/admin/cert) built this
+  // toast on the admin theme and crashed on `context.accents` (2026-11-14).
+  final themes = InheritedTheme.capture(from: context, to: overlay.context);
   late final OverlayEntry entry;
   entry = OverlayEntry(
-    builder: (context) => _TechToast(
-      message: message,
-      queued: queued,
-      isError: isError,
-      onDone: () => entry.remove(),
+    builder: (context) => themes.wrap(
+      _TechToast(
+        message: message,
+        queued: queued,
+        isError: isError,
+        onDone: () => entry.remove(),
+      ),
     ),
   );
   overlay.insert(entry);

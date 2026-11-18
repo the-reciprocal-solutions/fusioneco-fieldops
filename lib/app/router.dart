@@ -27,6 +27,9 @@ import '../features/overview/overview_screen.dart';
 import '../core/c2o/route_pack.dart';
 import '../core/c2o/route_walk_context.dart';
 import '../domain/ar_handoff.dart';
+import '../features/certification/cert_home_screen.dart';
+import '../features/certification/cert_item_pager_screen.dart';
+import '../features/certification/cert_reinspect_screen.dart';
 import '../features/permits/permit_detail_screen.dart';
 import '../features/permits/permit_resolve_screen.dart';
 import '../features/permits/permits_hub_screen.dart';
@@ -143,6 +146,12 @@ abstract final class Routes {
   // every other technician link does (prefix strip in notification_route.dart,
   // shared by the bell list and tray taps) — no special-casing needed there.
   static const permits = '/permits';
+
+  // Certification / BOC readiness (docs/certification-boc.md).
+  static const certification = '/certification';
+  static String certInspection(String id, {String? item}) =>
+      Uri(path: '/certification/inspection/$id', queryParameters: item == null ? null : {'item': item}).toString();
+  static String certReinspect(String projectId) => '/certification/reinspect/$projectId';
   static String permitDetail(String id) => '/permits/$id';
 
   /// A scanned worksite QR (`/permit-check/<token>`) lands on the resolver
@@ -566,6 +575,25 @@ final routerProvider = Provider<GoRouter>((ref) {
           snagId: state.pathParameters['id'] ?? '',
           messageId: state.uri.queryParameters['message'],
         ),
+      ),
+      // Certification / BOC readiness.
+      GoRoute(
+        path: Routes.certification,
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) => const CertHomeScreen(),
+      ),
+      GoRoute(
+        path: '/certification/inspection/:id',
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) => CertItemPagerScreen(
+          inspectionId: state.pathParameters['id'] ?? '',
+          initialItemId: state.uri.queryParameters['item'],
+        ),
+      ),
+      GoRoute(
+        path: '/certification/reinspect/:projectId',
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) => CertReinspectScreen(projectId: state.pathParameters['projectId'] ?? ''),
       ),
       // Permit to Work — the fixed segments must stay above `/permits/:id`.
       GoRoute(

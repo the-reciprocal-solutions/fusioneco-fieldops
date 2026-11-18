@@ -23,9 +23,20 @@ Work this repo still owes: unfinished, partly done, blocked, or built but never 
 - **Next step:** <the first concrete action>
 -->
 
-Next number: **P-037**
+Next number: **P-038**
 
 ## Open
+
+### P-037 · Certification / BOC readiness inspections: verified on a phone (admin + technician, offline, Arabic) — done
+- **Found:** 2026-11-14, building the Certification module (server `../fusion-eco-server/documentation/certification-boc.md`, here [docs/certification-boc.md](docs/certification-boc.md)).
+- **Status:** done (2026-11-14) · **Priority:** P1
+- **Done:** `boc_rules.dart` + shared vectors (`test/cert_boc_rules_test.dart`), `cert_repository.dart` (per-item queued saves, photos as `QueuedAttachment`s, local overlay), home / item pager / re-inspect screens, routes (+ `kAppRoutePatterns`), dashboard card, queue labels, en/ar keys. `flutter analyze` clean and full `flutter test` green on Flutter 3.47.2.
+- **2026-11-14 (later):** the server side ran live end to end (save, defect raised, re-check verifies it, stale replay ignored, submit, sign, issue — server KB `2026-11-14-certification-live-verification`). New `test/cert_offline_queue_test.dart` (real `SyncClient` + `CertRepository`, connectivity switched off/on): with no signal 3 saves queue and nothing leaves the phone; a reload shows the cached copy + the queued answers (latest wins, the queued photo kept as pending); on reconnect the photo uploads first, then the PATCHes replay in save order with the placeholder swapped for the real URL and `attempt`/`clientSavedAt` sent; after an online reload the overlay is empty. Green, analyzer clean.
+- **2026-11-14 phone walk (CPH2667, debug build, API over `adb reverse`, signed in as an Admin):** airplane + Wi-Fi + data off → 4 saves on BOC-2026-0001 (OSA-23-001 reading 8 cm, then the same item with a camera photo; OSA-23-002 Unsatisfactory + "raise defect"; FAS-03-004 re-check Satisfactory) — server had none of them; app killed + reinstalled while offline → the answers, "Within limit" and the pending photo were still shown. Signal back → server got all four in order: photo uploaded and linked, defect OSA-23-002 raised, FAS-03-004 defect **closed** (attempt 1, earlier answer in history). Second round: N/A + reason offline, list showed 2/13, reconnect → list became 3/13 with no tap. Found and fixed on the way: admin app had no way into Certification (now `/m/certification` + routes, admin-session queue); two theme crashes; list stale after sync; "1 fixed defects" plural. LEARNINGS "Certification".
+- **2026-11-14 technician walk (Balaji, TECH-001):** card "2 checklists" on the technician dashboard; offline ELV-24-001 Satisfactory + ELV-24-002 Unsatisfactory/raise defect → server empty; reconnect → both saved `by Balaji`, defect raised, list 0/12 → 2/12 by itself. The check-in banner (not checked in) did not block the replay.
+- **Arabic on the phone:** English workbook text was cut at the wrong end and punctuation/step numbers flipped, counter read "12 / 1" → `dataText()` / `ltrText()` in `cert_visuals.dart` (direction from the text, like web `dir="auto"`); re-checked on the phone. `test/cert_rtl_text_test.dart`.
+- **Counts with queued answers:** `CertRepository.assigned()` recounts runs that still have queued writes from the cached run + overlay (`queued: true`), so the list shows 3/13 right after an offline save. Test in `cert_offline_queue_test.dart`.
+- Closed. Phone left signed out, English, on the debug build pointing at `localhost:5002` (needs `adb reverse tcp:5002 tcp:5002`).
 
 ### P-036 · Arabic: rest of the RTL/typography audit (2026-11-10), plus a phone check of the translated screens
 - **Status:** partial · **Priority:** P2 · **Area:** i18n, theme, inspections, sync

@@ -14,6 +14,7 @@ const _testEnStrings = {
   'location_checkin.message': 'Share your location to keep working.',
   'location_checkin.share_button': 'Share Location',
   'location_checkin.checking': 'Checking in…',
+  'location_checkin.settings_button': 'Open Settings',
 };
 
 /// Overrides `build()` to skip the real dependency chain
@@ -89,6 +90,7 @@ void main() {
       // ignore": there's now a title + message + CTA blocking the screen.
       expect(find.text('Location Check-in Required'), findsOneWidget);
       expect(find.text('Share Location'), findsOneWidget);
+      expect(find.text('Open Settings'), findsOneWidget);
 
       // Underlying app content must not receive the tap while required.
       await tester.tap(find.text('Do Work'), warnIfMissed: false);

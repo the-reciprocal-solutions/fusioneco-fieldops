@@ -29,6 +29,8 @@ String mutationLabelText(BuildContext context, String raw) {
   }
   m = _room.firstMatch(raw);
   if (m != null) return fmt('sync.label.room_checked', [m.group(1)!]);
+  m = _certItem.firstMatch(raw);
+  if (m != null) return fmt('sync.label.cert_item', [m.group(1)!]);
   m = _arProgress.firstMatch(raw);
   if (m != null) {
     final status = m.group(2)!;
@@ -74,6 +76,7 @@ const _exact = <String, String>{
   'Mark work complete': 'sync.label.mark_work_complete',
   'Sign off fire watch': 'sync.label.sign_off_fire_watch',
   'Permit comment': 'sync.label.permit_comment',
+  'Submit certification template': 'sync.label.cert_submit',
   'Raise snag': 'sync.label.raise_snag',
   'Raise snag (retry)': 'sync.label.raise_snag_retry',
   'Start snag survey': 'sync.label.start_snag_survey',
@@ -99,6 +102,8 @@ final _close = RegExp(r'^Close (.+)$');
 final _message = RegExp(r'^Message: (.*)$', dotAll: true);
 final _snag = RegExp(r'^Snag (.+?): (start|ready|verify|reject|reopen|waive|comment|photo|also seen)$');
 final _room = RegExp(r'^Room checked: (.*)$');
+// Certification (data/cert_repository.dart).
+final _certItem = RegExp(r'^Certification item (.+)$');
 final _arProgress = RegExp(r'^AR progress: (\d+) × (.+)$');
 final _arSave = RegExp(r'^AR: save board (.*)$');
 final _arInstalled = RegExp(r'^AR: board (.*) installed$');

@@ -37,6 +37,21 @@ UI differences on the detail screen ([order_detail_screen.dart](../lib/features/
 - Annual only: the date row shows `startDate`–`endDate`, and `contractValue` is shown converted from INR (`formatCurrencyFromBase`).
 - The detail screen has three tabs: Details, Checklist, and History. Asset documents (`DocumentsTab`, read-only, `syncGet /api/fm/assets/:id/documents`) render inside the Details tab ([order_detail_screen.dart:704](../lib/features/order_detail/order_detail_screen.dart#L704)).
 
+### 1.0 Documents and service on the asset (2026-11-30)
+
+The Details tab of a work order lists the asset's documents (type named on each row; O&M manual, fault-finding
+procedure and drawing first) and, below them, the **last planned service** and **last repair** on the same asset. Each
+opens that record. The server picks the two visits (`documentation/work-order-asset-info.md`). Maintenance records
+(preventive, reactive, annual) show documents only: the endpoint is keyed by work order.
+
+```mermaid
+flowchart LR
+    D[Details tab] --> A[Documents: asset documents endpoint]
+    D --> S[Service on this asset: work order asset-info]
+    S --> P[Last planned service] --> O[Opens that record]
+    S --> R[Last repair] --> O
+```
+
 ### 1.1 Routes the server actually serves (fusion-eco-server working tree, 2026-09-25)
 
 Work orders are now the unified task for every kind ([orders_repository.dart:39-45](../lib/data/orders_repository.dart#L39)). The server has already removed routes that the app still has code paths for:
@@ -206,6 +221,7 @@ Placeholders are swapped for uploaded URLs by string-replacing the JSON-encoded 
 | GET | `/api/fm/work-order/{id}/work-log` | `HistoryRepository.list` | `type` maps to action: `status_change`/`completion` → `STATUS_UPDATE`, `assignment` → `ASSIGNMENT_UPDATED`, `system` → `CHECKLIST_UPDATED`; `user` may be a map or a string |
 | GET | `/api/fm/history/{Preventive\|Reactive\|Annual}/{id}` | `HistoryRepository.list` | `timestamp ?? createdAt` |
 | GET | `/api/fm/assets/{assetId}/documents` | `AssetDocumentsRepository.list` | `type` is the upper-cased extension, or `LINK`; `category` defaults to `other` |
+| GET | `/api/fm/work-order/{id}/asset-info` | `AssetServiceHistoryRepository.forWorkOrder` | last planned service and last repair on the asset; listed in the sync manifest for open work orders |
 | GET | `/api/fm/inspections/technician/assigned` | `InspectionRepository.listAssigned` | `template.{name,location}` nested |
 | GET | `/api/fm/inspections/technician/{id}` | `InspectionRepository.detail` | `{assignmentId, schema:{components, conditionalRules, _fms}, responseData}` |
 | POST | `/api/fm/inspections/technician/{id}/submit` | `InspectionRepository.submit` | body `{data: responseData}` |

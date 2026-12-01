@@ -75,6 +75,9 @@ Entries marked **Source:** were carried over on 2026-09-25 from `fusion-eco-serv
 
 ## Auth, session and location gate
 
+### The location card needs its own way to Settings, and testing it has two traps (2026-12-01)
+**What happened:** on an iPhone the check-in card showed "Please enable location access to check in." with only "Share Location", so the technician was stuck. **Cause:** once permission is refused for good, the OS never shows the prompt again. **Fix:** an "Open Settings" button (location settings when services are off, else the app's page; iOS opens the app's page for both). **What to watch:** (1) a server address saved on the phone (`apiBaseUrl`, from the login screen) beats `--dart-define`. Here it was `http://localhost:5002`, so the admin Home just spun until `adb reverse tcp:5002 tcp:5002`. (2) To raise the card without editing the database, start the server with `TECHNICIAN_LOCATION_STALE_MS=60000`. Also, the CPH2667 refuses `adb shell pm revoke`. **State:** gate tests and full `flutter test` pass (1538, 3 skipped); iPhone check owed (P-040).
+
 ### Two sign-ins in one app: keep keystore names apart, and only fall through on "not a technician" (2026-10-31)
 **What happened:** the admin app moved into FieldOps (docs/admin-side.md). Both apps stored their tokens as `token` / `refresh_token`. **Cause/risk:** with both sides in one process, FieldOps' background sync (WorkManager, its own `ApiClient`) would find an admin's refresh token and send it to `/api/auth/technician-refresh`. The server refuses it, and since refresh tokens rotate on every use, a refused or reused token can end the admin's session. **Fix:** the admin `SecureStore` uses `admin_token` / `admin_refresh_token`. The sign-in screen tries the admin login only on `400 "Technician not found"`, so a technician's wrong password never adds a failed "user" login to the audit log. **What to watch:** any new store or provider shared by the two sides needs its own key names. Example: a second `session` prefs key would make `AppRoot` think the wrong side is signed in. The server message "Technician not found" is now a contract (authController.ts `TechnicianLogin`); don't reword it. **State:** built, tests pass, phone run owed (P-035).
 
@@ -236,6 +239,11 @@ Entries marked **Source:** were carried over on 2026-09-25 from `fusion-eco-serv
 ---
 
 ## Flutter, UI and i18n
+
+- 2026-11-30 · **Widget tests of anything with `TechCard` need `theme: AppTheme.build()`.** Without it the card throws
+  "Null check operator used on a null value" and every finder then reports nothing found, which reads like a broken
+  screen. Cause: the card reads theme extensions that only the app theme registers. Watch: copy the `MaterialApp` setup
+  from `test/day_brief_card_test.dart`. State: fixed in `test/service_history_section_test.dart`.
 
 ### Never `push` a bottom-nav branch route (2026-09-07)
 **What happened:** The app crashed with `!keyReservation.contains(key)`. **Cause:** pushing a `StatefulShellRoute` branch path onto the root navigator reserves that branch's navigator key a second time. **Fix:** switch branches (`dashboard`, `overview`, `orders`, `invites`, `profile`) with `context.go`. `Routes.isShellBranch()` exists for this check. **What to watch:** notification or deep-link handlers that `push` a route they got from the server.
@@ -663,3 +671,38 @@ Design: [docs/permit-to-work.md](docs/permit-to-work.md). Server: `../fusion-eco
 
 ### Mirroring Lucide icons in RTL: flip the widget, not the IconData (2026-11-10)
 **What happened:** Lucide icons don't set `matchTextDirection`. Building `IconData(..., matchTextDirection: true)` at runtime makes the icon non-const, which breaks icon tree-shaking in release builds. A `const <IconData>{...}` set also fails to compile (`const_set_element_not_primitive_equality`), because `IconData` overrides `==`. **Fix:** `DirIcon` (`lib/widgets/dir_icon.dart`) wraps a normal `Icon` in `Transform.flip` under RTL; `DirIcon.auto` checks a const *list*. **Watch:** don't mirror arrows that point at something physical (AR nudges, the annotation arrow tool), and keep coordinate-placed `Positioned` (plan pins, the before/after split) physical.
+
+## Certification (BOC readiness)
+
+Design: [docs/certification-boc.md](docs/certification-boc.md). Server: `../fusion-eco-server/documentation/certification-boc.md`.
+
+### A new screen needs its path in `kAppRoutePatterns` too (2026-11-14)
+**What happened:** adding the three `/certification/...` routes to `router.dart` turned `notice_catalog_test.dart` red ("kAppRoutePatterns matches router.dart exactly"). **Cause:** `lib/core/utils/notification_route.dart` keeps its own list of every route pattern so a server link to an unknown screen never opens go_router's error page; the test diffs it against `router.dart`. **Fix:** added the patterns there. **Watch:** every new `GoRoute(path: …)` → same string in `kAppRoutePatterns`; every new queue `label:` → a row in `core/offline/mutation_label_text.dart` (exact map or regex) plus `sync.label.*` keys in both languages, e.g. `'Certification item FAS-03-004'` → `sync.label.cert_item`.
+
+### Technician screens inside the admin app crash on the theme (2026-11-14, found on a phone)
+**What happened:** Certification opened from the admin app's More menu showed a red "Null check operator used on a null value"; after the first fix, the "Saved offline" toast crashed the same way. **Cause:** `lib/theme` and `lib/admin/theme` each define their own `FeAccents`/`FeStatusColors`… classes; technician widgets read `context.accents` → `extension<FeAccents>()!`, which is null under the admin theme. The toast (`showTechPopup`) is inserted into the ROOT overlay, above any screen-level `Theme`. **Fix:** `TechThemed` (lib/admin/cert/admin_cert_sync.dart) wraps the cert routes in `AppTheme.build()`; `showTechPopup` now carries the caller's themes over (`InheritedTheme.capture(from: context, to: overlay.context).wrap(...)`, like `showModalBottomSheet`). Bottom sheets were already fine (they capture themes). **Watch:** reusing any `lib/features/**` screen in `lib/admin/**` → wrap it in `TechThemed`; any new root-overlay helper must capture themes. Tests: `test/admin/admin_cert_sync_test.dart`.
+
+### Admin + offline queue: the admin session, never the technician one (2026-11-14)
+**What happened:** the cert screens run on the technician `SyncClient`, whose `ApiClient` reads `token` — an admin is signed in under `admin_token`. **Fix:** `adminCertSyncClientProvider` = same offline DB + bus, `ApiClient` over `AdminSessionSecureStore` (reads/writes the admin keystore, never the technician legacy login, `clear()` is a no-op) and `AdminSessionRenewer` (renews through `admin.ApiClient.renewSession()` → `/api/auth/mobile/refresh`; an admin refresh token must never be spent at `/api/auth/technician-refresh`). `certSyncClientProvider` picks it while the admin auth is signed in. Safe to share the queue: a 401 on replay stops the run and keeps the write (`classifyFlushFailure`), so the technician client / OS background job never drop an admin's queued save.
+
+### A replay hook must not invalidate its own dependents (2026-11-14)
+**What happened:** after signal came back the server had every queued save, but the phone list still said "0/13" and "1 fixed defect to re-check". The first fix registered `sync.onReplayed('certification', …)` inside `certRepositoryProvider` and invalidated `certAssignedProvider` there → Riverpod `CircularDependencyError`, swallowed by `ReplayHooks.runFor` (only a debugPrint). **Fix:** the hook lives in its own `certReplayRefreshProvider` that nothing depends on; the three cert screens `ref.watch` it. **Watch:** replay hooks fail silently — cover them with a test (`cert_offline_queue_test.dart` "re-reads" case caught this one).
+
+### English workbook text in an Arabic screen needs its own direction (2026-11-14, phone)
+**What happened:** in Arabic the pager showed "…ELV, Security, CC", ".MCC-licensed", "for the .1" and the counter "12 / 1". **Cause:** every `Text` inherits the RTL `Directionality`; English library strings (and "a / b" counters) get laid out right to left. **Fix:** `dataText(text, child)` wraps in `Directionality(textDirection: Bidi.detectRtlDirectionality(text) ? rtl : ltr)` (`intl`), `ltrText()` for counters — Flutter's `dir="auto"`. **Watch:** any server/library/typed string shown on an Arabic screen; example `dataText(it.check, AppText.titleMedium(it.check))`.
+
+### A list built from the server misses what is still in the queue (2026-11-14)
+**What happened:** after an offline save the run page said 3/13 but the list still said 2/13 until the flush. **Fix:** `assigned()` asks `db.pendingEntityIds('certification')` and recounts only those runs from `inspection(id)` (cache + overlay). **Watch:** any count/summary screen over a queued entity; the replay hook then refreshes it (`certReplayRefreshProvider`).
+**Follow-up 2026-11-16 (found on the phone):** the 2026-11-14 fix only did half. `assigned()` counted right, but nothing asked it again: the pager's `_save` invalidated `certInspectionProvider` and not `certAssignedProvider` (only `_submit` did both), so the list kept its old "2/12" until the replay hook refreshed it. The unit test called `repo.assigned()` directly, so it passed. **Fix:** `_save` also invalidates `certAssignedProvider` (`cert_item_pager_screen.dart`). Checked on the device: offline save on ELV-24-004 → list 4/12 at once, 4/12 after sync. **Watch:** a test that calls the repository proves the count, not that the screen re-reads it. When a save changes a number shown on another screen, invalidate that screen's provider in the same place, and check it on the device.
+
+### Driving the phone from Git Bash (2026-11-14)
+`adb shell cat /sdcard/x` from Git Bash becomes `C:/Program Files/Git/sdcard/x` → `export MSYS_NO_PATHCONV=1`. `cmd connectivity airplane-mode enable` leaves Wi-Fi connected on this phone (OPPO/OnePlus) → also `svc wifi disable; svc data disable`, check `dumpsys connectivity | grep "Active default network"` = none. `adb reverse tcp:5002 tcp:5002` survives airplane mode (USB) but not an adb restart. Flutter widgets show in `uiautomator dump` as content-desc, so taps can go by label (scratchpad `ph.sh`).
+
+## Site records (RFI, daily log, observation, task)
+
+### 2026-11-19 - the module lives in the admin app, and several files per queued write need no queue change here
+- **What happened:** the server catalog has a `site_records` module (gate: construction handover) and the plan said "FieldOps app". The technician app refuses partner accounts and in-house technicians are not project members, so the only people who hold project tool levels on a phone are an Admin or a Vendor, who sign in to the **admin sub-app**.
+- **Fix:** follow the certification precedent: FieldOps widgets (`lib/features/site_records/`) in `TechThemed`, on the admin session's offline queue (`certSyncClientProvider`), module screen registered in `lib/admin/features/modules/specs.dart`, routes in the admin router, guard in `catalog_guard.dart`. `SyncClient.syncRequest` already takes `attachments: [...]` (unlike the web queue, which needed a change), so photos are just several `QueuedAttachment`s with distinct `__site_photo_N__` placeholders.
+- **Watch:** a new field module for admins must add all three: spec, route + guard branch (`segments.first == 'site'`), and the TechThemed wrapper (a technician widget under the admin theme crashes on `context.accents`). The register URL string is also the cache key: keep `recordListUrl` identical to the server manifest and the web.
+- **State:** built, analyzed and unit-tested; not run on a device (P-038).
+

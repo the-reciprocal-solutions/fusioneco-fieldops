@@ -55,6 +55,7 @@ final syncClientProvider = Provider<SyncClient>((ref) {
     // FR-4.4 — anything queued also gets an OS-level "drain when there's
     // signal" job, so it uploads even if the app is killed first.
     onEnqueued: BackgroundSync.requestSoon,
+    currentUserId: () => ref.read(sessionStoreProvider).readSession()?.userId,
   );
   ref.onDispose(client.dispose);
   return client;

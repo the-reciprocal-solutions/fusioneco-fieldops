@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../core/capture/capture_services.dart' show CaptureFailure;
 import '../core/location/checkin_location.dart';
@@ -53,6 +54,17 @@ class CheckInController extends Notifier<CheckInState> {
     ref.onDispose(() => _sub?.cancel());
 
     return CheckInState(required: auth.session?.requestLocation ?? false);
+  }
+
+  /// Way out when the OS will no longer show the permission prompt: location
+  /// services off goes to the device's location settings, anything else to
+  /// this app's settings page.
+  Future<void> openSettings() async {
+    if (await Geolocator.isLocationServiceEnabled()) {
+      await Geolocator.openAppSettings();
+    } else {
+      await Geolocator.openLocationSettings();
+    }
   }
 
   Future<void> checkIn() async {

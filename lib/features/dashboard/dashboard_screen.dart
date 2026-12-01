@@ -18,6 +18,7 @@ import '../../state/providers.dart';
 import '../../theme/fe_colors.dart';
 import '../../widgets/app_text.dart';
 import '../attendance/day_card.dart';
+import '../certification/cert_dashboard_card.dart';
 import '../permits/widgets/permit_dashboard_card.dart';
 import '../snags/widgets/snag_dashboard_card.dart';
 import 'widgets/day_brief_card.dart';
@@ -164,6 +165,8 @@ class DashboardScreen extends ConsumerWidget {
               // Permit to Work (docs/permit-to-work.md) — same doorway pattern.
               const PermitDashboardCard(),
               const SizedBox(height: 12),
+              // BOC readiness inspections (docs/certification-boc.md) — hidden until assigned.
+              const CertDashboardCard(),
               // AR BIM overlay: scan a board, open a floor, or an install run.
               const ArDashboardCard(),
               const SizedBox(height: 22),

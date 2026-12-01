@@ -41,6 +41,14 @@ String? catalogRedirect(MobileBootstrap? boot, Uri location) {
   if (segments.isNotEmpty && segments.first == 'alert') {
     return boot.has('alerts') ? null : unavailablePath;
   }
+  // Certification screens outside /m/ (admin router): same switch as the module.
+  if (segments.isNotEmpty && segments.first == 'certification') {
+    return boot.has('certification') ? null : unavailablePath;
+  }
+  // Site records screens outside /m/ (admin router): same switch as the module.
+  if (segments.isNotEmpty && segments.first == 'site') {
+    return boot.has('site_records') ? null : unavailablePath;
+  }
   if (segments.length >= 2 && segments.first == 'm') {
     final module = boot.module(segments[1]);
     if (module == null) return unavailablePath;

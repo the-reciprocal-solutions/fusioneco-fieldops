@@ -23,9 +23,47 @@ Work this repo still owes: unfinished, partly done, blocked, or built but never 
 - **Next step:** <the first concrete action>
 -->
 
-Next number: **P-037**
+### P-038 · Site records on the phone: never run on a device, screens untested
+- **Status:** needs verification · **Priority:** P2 · **Area:** site records (admin app)
+- **Found:** 2026-11-19 (built from the server contract `project-field-output.md` §2; see [docs/site-records.md](docs/site-records.md))
+- **Done so far:** rules, repository, controller, 3 screens + new-record sheet (photos up to 4, custom fields), digest settings dialog, admin routes/guard/spec, EN+AR strings; `flutter analyze` (no findings in these files) and `flutter test` (1512 pass, incl. `test/site_rules_test.dart`) on Flutter 3.47.2.
+- **Left:** (photos are now cached for offline viewing and date fields have a calendar; both still to check on the phone) run on a phone: sign in as a Vendor / Admin, `Make available offline`, airplane mode → create an RFI with 2 photos and a custom field → reconnect → check it arrives once with its photos; a stale move shows in the conflict log; Arabic right-to-left; the Sync Center label for a queued record; widget tests for the three screens (use an in-memory fake repository seam).
+- **Why deferred:** no device in the session.
+- **Where:** lib/features/site_records/, lib/data/site_records_repository.dart, lib/core/site/site_rules.dart
+- **Next step:** build a debug APK pointed at the dev API with a project that has the RFI tool enabled for the test user.
+
+
+### P-039 · Service on the asset and document types on a work order: never run on a device
+- **Status:** needs verification · **Priority:** P2 · **Area:** maintenance orders
+- **Found:** 2026-11-30 (web work order card; see [docs/maintenance-orders.md](docs/maintenance-orders.md) §1.0)
+- **Done so far:** type label and key types first in `DocumentsTab`; `ServiceHistorySection` on work orders; EN+AR strings; sync manifest lists the URL (server); `flutter analyze` clean on the changed files and `test/asset_service_history_test.dart`, `test/service_history_section_test.dart` pass on Flutter 3.47.2.
+- **Left:** run on a phone against a server that has `/asset-info`: open a work order, open the manual, tap the last planned service and last repair, repeat in Arabic and with no signal after a sync. Maintenance records show no service block. Version control is not planned.
+- **Why deferred:** no device build in the session.
+- **Where:** lib/features/order_detail/service_history_section.dart, lib/features/order_detail/documents_tab.dart
+- **Next step:** debug build pointed at the dev API.
+
+
+Next number: **P-041**
 
 ## Open
+
+### P-040 · "Open Settings" on the location check-in card: not yet checked on an iPhone
+- **Status:** partial · **Priority:** P2 · **Area:** location gate (`lib/widgets/location_checkin_gate.dart`, `lib/state/checkin_controller.dart`)
+- **Found:** 2026-12-01.
+- **Done:** button added (en + ar), tests pass, shown on an Android phone (CPH2667); the user reports testing on the phone.
+- **Left:** make an iOS build and check: refuse location, Open Settings lands on the app's page, allow, return, Share Location clears the card. With Location Services off for the whole phone, iOS still opens the app's page, so the user must go to Privacy & Security → Location Services by hand.
+- **Next step:** run the iOS TestFlight workflow (docs/ios-testflight.md) after the change is pushed.
+
+### P-037 · Certification / BOC readiness inspections: verified on a phone (admin + technician, offline, Arabic) — done
+- **Found:** 2026-11-14, building the Certification module (server `../fusion-eco-server/documentation/certification-boc.md`, here [docs/certification-boc.md](docs/certification-boc.md)).
+- **Status:** done (2026-11-14) · **Priority:** P1
+- **Done:** `boc_rules.dart` + shared vectors (`test/cert_boc_rules_test.dart`), `cert_repository.dart` (per-item queued saves, photos as `QueuedAttachment`s, local overlay), home / item pager / re-inspect screens, routes (+ `kAppRoutePatterns`), dashboard card, queue labels, en/ar keys. `flutter analyze` clean and full `flutter test` green on Flutter 3.47.2.
+- **2026-11-14 (later):** the server side ran live end to end (save, defect raised, re-check verifies it, stale replay ignored, submit, sign, issue — server KB `2026-11-14-certification-live-verification`). New `test/cert_offline_queue_test.dart` (real `SyncClient` + `CertRepository`, connectivity switched off/on): with no signal 3 saves queue and nothing leaves the phone; a reload shows the cached copy + the queued answers (latest wins, the queued photo kept as pending); on reconnect the photo uploads first, then the PATCHes replay in save order with the placeholder swapped for the real URL and `attempt`/`clientSavedAt` sent; after an online reload the overlay is empty. Green, analyzer clean.
+- **2026-11-14 phone walk (CPH2667, debug build, API over `adb reverse`, signed in as an Admin):** airplane + Wi-Fi + data off → 4 saves on BOC-2026-0001 (OSA-23-001 reading 8 cm, then the same item with a camera photo; OSA-23-002 Unsatisfactory + "raise defect"; FAS-03-004 re-check Satisfactory) — server had none of them; app killed + reinstalled while offline → the answers, "Within limit" and the pending photo were still shown. Signal back → server got all four in order: photo uploaded and linked, defect OSA-23-002 raised, FAS-03-004 defect **closed** (attempt 1, earlier answer in history). Second round: N/A + reason offline, list showed 2/13, reconnect → list became 3/13 with no tap. Found and fixed on the way: admin app had no way into Certification (now `/m/certification` + routes, admin-session queue); two theme crashes; list stale after sync; "1 fixed defects" plural. LEARNINGS "Certification".
+- **2026-11-14 technician walk (Balaji, TECH-001):** card "2 checklists" on the technician dashboard; offline ELV-24-001 Satisfactory + ELV-24-002 Unsatisfactory/raise defect → server empty; reconnect → both saved `by Balaji`, defect raised, list 0/12 → 2/12 by itself. The check-in banner (not checked in) did not block the replay.
+- **Arabic on the phone:** English workbook text was cut at the wrong end and punctuation/step numbers flipped, counter read "12 / 1" → `dataText()` / `ltrText()` in `cert_visuals.dart` (direction from the text, like web `dir="auto"`); re-checked on the phone. `test/cert_rtl_text_test.dart`.
+- **Counts with queued answers:** `CertRepository.assigned()` recounts runs that still have queued writes from the cached run + overlay (`queued: true`), so the list shows 3/13 right after an offline save. Test in `cert_offline_queue_test.dart`.
+- Closed. Phone left signed out, English, on the debug build pointing at `localhost:5002` (needs `adb reverse tcp:5002 tcp:5002`).
 
 ### P-036 · Arabic: rest of the RTL/typography audit (2026-11-10), plus a phone check of the translated screens
 - **Status:** partial · **Priority:** P2 · **Area:** i18n, theme, inspections, sync

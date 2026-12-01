@@ -66,6 +66,17 @@ class FloorPlanImageCache {
     return file;
   }
 
+  /// Deletes every file in this cache's folder (sign-out: project photos must not outlive the session). Never throws.
+  Future<void> clear() async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final d = Directory(p.join(dir.path, folder));
+      if (d.existsSync()) await d.delete(recursive: true);
+    } catch (_) {
+      // best effort: a file that cannot be deleted now goes with the app data later
+    }
+  }
+
   Future<File> _fileFor(String imageUrl) async {
     final dir = await getApplicationSupportDirectory();
     final ext = _extensionFor(imageUrl);

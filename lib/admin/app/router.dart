@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/certification/cert_home_screen.dart';
+import '../../features/site_records/site_home_screen.dart';
+import '../../features/site_records/site_record_screen.dart';
+import '../../features/site_records/site_register_screen.dart';
+import '../../features/certification/cert_item_pager_screen.dart';
+import '../../features/certification/cert_reinspect_screen.dart';
+import '../cert/admin_cert_sync.dart';
 import '../catalog/catalog_guard.dart';
 import '../domain/mobile_catalog.dart';
 import '../features/alerts/alert_detail_screen.dart';
@@ -76,6 +83,34 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
         ],
+      ),
+      // Certification screens (lib/features/certification) push these paths,
+      // the same ones the technician router declares (lib/app/router.dart).
+      GoRoute(path: '/certification', builder: (context, state) => const TechThemed(child: CertHomeScreen())),
+      GoRoute(
+        path: '/certification/inspection/:id',
+        builder: (context, state) => TechThemed(
+          child: CertItemPagerScreen(
+            inspectionId: state.pathParameters['id'] ?? '',
+            initialItemId: state.uri.queryParameters['item'],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/certification/reinspect/:projectId',
+        builder: (context, state) => TechThemed(child: CertReinspectScreen(projectId: state.pathParameters['projectId'] ?? '')),
+      ),
+      // Site records screens (lib/features/site_records): FieldOps widgets on the admin session's offline queue.
+      GoRoute(path: '/site', builder: (context, state) => const TechThemed(child: SiteHomeScreen())),
+      GoRoute(
+        path: '/site/:type',
+        builder: (context, state) => TechThemed(child: SiteRegisterScreen(type: state.pathParameters['type'] ?? '', projectId: state.uri.queryParameters['projectId'])),
+      ),
+      GoRoute(
+        path: '/site/:type/:id',
+        builder: (context, state) => TechThemed(
+          child: SiteRecordScreen(type: state.pathParameters['type'] ?? '', id: state.pathParameters['id'] ?? '', projectId: state.uri.queryParameters['projectId']),
+        ),
       ),
       GoRoute(
         path: '/alert/:key',

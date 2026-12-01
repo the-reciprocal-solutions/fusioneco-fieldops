@@ -116,7 +116,12 @@ final adminCertSyncClientProvider = Provider<SyncClient>((ref) {
   final renewer = AdminSessionRenewer(adminApi, adminStore);
   ref.onDispose(renewer.dispose);
   final api = ApiClient(secureStore: AdminSessionSecureStore(adminStore), baseUrl: adminApi.baseUrl, renewer: renewer);
-  final client = SyncClient(api: api, db: ref.watch(offlineDbProvider), bus: ref.watch(queueBusProvider))..startAutoFlush();
+  final client = SyncClient(
+    api: api,
+    db: ref.watch(offlineDbProvider),
+    bus: ref.watch(queueBusProvider),
+    currentUserId: () => ref.read(admin.sessionStoreProvider).readUser()?.id,
+  )..startAutoFlush();
   ref.onDispose(client.dispose);
   return client;
 });

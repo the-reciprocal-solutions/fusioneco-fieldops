@@ -232,6 +232,28 @@ void main() {
     await upgraded.close();
   });
 
+  test('v10 to v11 keeps conflict rows and lets a refused write save its request', () async {
+    final v1 = await openAt('c.db', 10, onCreate: (db, _) async {
+      await _createV1(db);
+      await OfflineDb.upgradeSchema(db, 1, 10);
+    });
+    await v1.insert('conflicts', {'label': 'Old', 'url': '/api/projects/p/records/rfi', 'reason': 'Refused', 'at': 1, 'dropped': 1});
+    await v1.close();
+    final upgraded = await openAt('c.db', OfflineDb.schemaVersion);
+    final store = OfflineDb.wrap(upgraded);
+    var rows = await store.listConflicts();
+    expect(rows.single.label, 'Old');
+    expect(rows.single.reason, 'Refused');
+    expect(rows.single.body, isNull);
+    await store.addConflict(label: 'New', url: '/api/projects/p/records/rfi', reason: 'No', method: 'post', body: '{"title":"x"}');
+    rows = await store.listConflicts();
+    final fresh = rows.firstWhere((c) => c.label == 'New');
+    expect(fresh.method, 'post');
+    expect(fresh.body, '{"title":"x"}');
+    expect(rows.length, 2);
+    await upgraded.close();
+  });
+
   test('every intermediate version upgrades to the same shape as a fresh install', () async {
     final fresh = await openAt('fresh.db', OfflineDb.schemaVersion, onCreate: (db, _) => OfflineDb.createSchema(db));
     final want = await _shape(fresh);
@@ -263,5 +285,28 @@ void main() {
         expect(got[table], containsAll(want[table]!), reason: '$table columns after upgrading from v$from');
       }
     }
+  });
+
+  test('v11 to v12 keeps queued writes, adds an owner column, and drops only unscoped cache rows', () async {
+    final v11 = await openAt('d.db', 11, onCreate: (db, _) async {
+      await _createV1(db);
+      await OfflineDb.upgradeSchema(db, 1, 11);
+    });
+    await v11.insert('pending_mutations', {
+      'client_mutation_id': 'm-1', 'method': 'post', 'url': '/api/projects/p/records/rfi',
+      'body': '{"title":"x"}', 'label': 'New RFI', 'attempts': 0, 'created_at': 5,
+    });
+    await v11.insert('cached_entities', {'url': '/api/projects/p/records/rfi', 'body': '[]', 'cached_at': 1, 'ttl_ms': 99999});
+    await v11.close();
+    final upgraded = await openAt('d.db', OfflineDb.schemaVersion);
+    final store = OfflineDb.wrap(upgraded);
+    final queue = await store.listMutations();
+    expect(queue.single.clientMutationId, 'm-1');
+    expect(queue.single.label, 'New RFI');
+    expect(queue.single.userId, isNull, reason: 'old rows have no owner');
+    // The unscoped cache row (old key shape) is gone; nobody can be served it.
+    expect(await store.readCache('/api/projects/p/records/rfi'), isNull);
+    expect(await upgraded.query('cached_entities'), isEmpty);
+    await upgraded.close();
   });
 }

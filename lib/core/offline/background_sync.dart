@@ -129,7 +129,12 @@ Future<int?> runBackgroundSync() async {
   );
   final bus = QueueBus();
   try {
-    await SyncClient(api: api, db: db, bus: bus).flushQueue();
+    await SyncClient(
+      api: api,
+      db: db,
+      bus: bus,
+      currentUserId: () => sessionStore.readSession()?.userId,
+    ).flushQueue();
     final left = await db.countMutations();
     debugPrint('Background sync: $left left in queue');
     return left;

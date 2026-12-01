@@ -23,9 +23,36 @@ Work this repo still owes: unfinished, partly done, blocked, or built but never 
 - **Next step:** <the first concrete action>
 -->
 
-Next number: **P-038**
+### P-038 · Site records on the phone: never run on a device, screens untested
+- **Status:** needs verification · **Priority:** P2 · **Area:** site records (admin app)
+- **Found:** 2026-11-19 (built from the server contract `project-field-output.md` §2; see [docs/site-records.md](docs/site-records.md))
+- **Done so far:** rules, repository, controller, 3 screens + new-record sheet (photos up to 4, custom fields), digest settings dialog, admin routes/guard/spec, EN+AR strings; `flutter analyze` (no findings in these files) and `flutter test` (1512 pass, incl. `test/site_rules_test.dart`) on Flutter 3.47.2.
+- **Left:** (photos are now cached for offline viewing and date fields have a calendar; both still to check on the phone) run on a phone: sign in as a Vendor / Admin, `Make available offline`, airplane mode → create an RFI with 2 photos and a custom field → reconnect → check it arrives once with its photos; a stale move shows in the conflict log; Arabic right-to-left; the Sync Center label for a queued record; widget tests for the three screens (use an in-memory fake repository seam).
+- **Why deferred:** no device in the session.
+- **Where:** lib/features/site_records/, lib/data/site_records_repository.dart, lib/core/site/site_rules.dart
+- **Next step:** build a debug APK pointed at the dev API with a project that has the RFI tool enabled for the test user.
+
+
+### P-039 · Service on the asset and document types on a work order: never run on a device
+- **Status:** needs verification · **Priority:** P2 · **Area:** maintenance orders
+- **Found:** 2026-11-30 (web work order card; see [docs/maintenance-orders.md](docs/maintenance-orders.md) §1.0)
+- **Done so far:** type label and key types first in `DocumentsTab`; `ServiceHistorySection` on work orders; EN+AR strings; sync manifest lists the URL (server); `flutter analyze` clean on the changed files and `test/asset_service_history_test.dart`, `test/service_history_section_test.dart` pass on Flutter 3.47.2.
+- **Left:** run on a phone against a server that has `/asset-info`: open a work order, open the manual, tap the last planned service and last repair, repeat in Arabic and with no signal after a sync. Maintenance records show no service block. Version control is not planned.
+- **Why deferred:** no device build in the session.
+- **Where:** lib/features/order_detail/service_history_section.dart, lib/features/order_detail/documents_tab.dart
+- **Next step:** debug build pointed at the dev API.
+
+
+Next number: **P-041**
 
 ## Open
+
+### P-040 · "Open Settings" on the location check-in card: not yet checked on an iPhone
+- **Status:** partial · **Priority:** P2 · **Area:** location gate (`lib/widgets/location_checkin_gate.dart`, `lib/state/checkin_controller.dart`)
+- **Found:** 2026-12-01.
+- **Done:** button added (en + ar), tests pass, shown on an Android phone (CPH2667); the user reports testing on the phone.
+- **Left:** make an iOS build and check: refuse location, Open Settings lands on the app's page, allow, return, Share Location clears the card. With Location Services off for the whole phone, iOS still opens the app's page, so the user must go to Privacy & Security → Location Services by hand.
+- **Next step:** run the iOS TestFlight workflow (docs/ios-testflight.md) after the change is pushed.
 
 ### P-037 · Certification / BOC readiness inspections: verified on a phone (admin + technician, offline, Arabic) — done
 - **Found:** 2026-11-14, building the Certification module (server `../fusion-eco-server/documentation/certification-boc.md`, here [docs/certification-boc.md](docs/certification-boc.md)).

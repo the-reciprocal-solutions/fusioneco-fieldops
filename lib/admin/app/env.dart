@@ -6,12 +6,20 @@ abstract final class Env {
     'API_BASE_URL',
     defaultValue: 'https://dev.api.eco.thefusionapps.com',
   );
+  // static const defaultApiBaseUrl = String.fromEnvironment(
+  //   'API_BASE_URL',
+  //   defaultValue: 'http://192.168.0.106:5002',
+  // );
 
   /// The Next.js client. Later used for WebView fallbacks (3D, report PDF).
   static const webBaseUrl = String.fromEnvironment(
     'WEB_BASE_URL',
     defaultValue: 'https://dev.eco.thefusionapps.com',
   );
+  // static const webBaseUrl = String.fromEnvironment(
+  //   'WEB_BASE_URL',
+  //   defaultValue: 'http://192.168.0.106:3000',
+  // );
 
   static const brandName = String.fromEnvironment(
     'BRAND_NAME',

@@ -25,6 +25,7 @@ import 'checklist_item_sheet.dart' show SignatureImageAndCaption;
 import 'checklist_tab.dart';
 import 'detail_widgets.dart';
 import 'documents_tab.dart';
+import 'service_history_section.dart';
 // import 'record_voice_note.dart'; // only used by the hidden voice note sheet below
 import 'history_tab.dart';
 import 'order_chat_sheet.dart';
@@ -771,6 +772,11 @@ class _DetailsTab extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           DocumentsTab(assetId: record.assetId),
+
+          // Last planned service and last repair on the same asset. Work orders
+          // only: the endpoint is keyed by work order.
+          if (record.type == OrderType.workOrder)
+            ServiceHistorySection(workOrderId: record.id),
 
           // Admin attachments — files an admin attached when creating the
           // record (distinct from [DocumentsTab] above, which is asset-scoped

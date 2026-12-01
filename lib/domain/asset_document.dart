@@ -86,6 +86,33 @@ class AssetDocument {
           _externalViewerMimeTypes.contains(mimeType!.toLowerCase())) ||
       _externalViewerTypes.contains(type);
 
+  /// Translation key naming the document type; null for "other", which needs no
+  /// label. The server's list is `ASSET_DOC_CATEGORIES` in
+  /// `utils/assetDocuments.ts`.
+  static const _typeKeys = {
+    'om-manual': 'order_detail.doc_type_om_manual',
+    'fault-finding': 'order_detail.doc_type_fault_finding',
+    'drawing': 'order_detail.doc_type_drawing',
+    'warranty': 'order_detail.doc_type_warranty',
+    'commissioning': 'order_detail.doc_type_commissioning',
+    'datasheet': 'order_detail.doc_type_datasheet',
+    'certificates': 'order_detail.doc_type_certificates',
+    'photos': 'order_detail.doc_type_photos',
+  };
+
+  String? get typeLabelKey => _typeKeys[category];
+
+  /// The manual, the fault-finding procedure and the drawing come first, as on
+  /// the web work order; everything else keeps the server's newest-first order.
+  static List<AssetDocument> keyTypesFirst(List<AssetDocument> documents) {
+    const first = ['om-manual', 'fault-finding', 'drawing'];
+    return [
+      for (final category in first)
+        ...documents.where((d) => d.category == category),
+      ...documents.where((d) => !first.contains(d.category)),
+    ];
+  }
+
   factory AssetDocument.fromJson(Map<String, dynamic> json) => AssetDocument(
     id: firstNonEmpty([json['id'], json['url']]) ?? '',
     name: firstNonEmpty([json['name']]) ?? 'Document',

@@ -88,7 +88,7 @@ class DocumentsTab extends ConsumerWidget {
         ),
       ),
       data: (data) {
-        final docs = data.documents;
+        final docs = AssetDocument.keyTypesFirst(data.documents);
         if (docs.isEmpty) {
           return Padding(
             padding: const EdgeInsets.all(16),
@@ -199,6 +199,14 @@ class _DocumentRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (doc.typeLabelKey != null) ...[
+                AppText.caption(
+                  doc.typeLabelKey!.getString(context),
+                  color: FeColors.info,
+                  weight: FontWeight.w700,
+                ),
+                const SizedBox(height: 2),
+              ],
               AppText.bodyMedium(
                 doc.name,
                 weight: FontWeight.w600,

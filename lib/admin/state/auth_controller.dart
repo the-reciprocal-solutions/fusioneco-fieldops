@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/network/api_exception.dart';
 import '../core/push/push_service.dart';
+import '../../state/site_records_controller.dart';
 import '../domain/admin_user.dart';
 import 'providers.dart';
 
@@ -79,6 +80,9 @@ class AuthController extends Notifier<AuthState> {
     if (revoke && refreshToken != null) await ref.read(authRepositoryProvider).logout(refreshToken);
     await secure.clear();
     await ref.read(sessionStoreProvider).clear();
+    // Project photos saved for offline viewing are server copies: they must not outlive the session.
+    // Not awaited: signing out must never wait on the disk (and the cache's clear() never throws).
+    unawaited(ref.read(sitePhotoCacheProvider).clear());
     state = const AuthState();
   }
 

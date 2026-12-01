@@ -78,6 +78,11 @@ class _Scrim extends ConsumerWidget {
                             : 'location_checkin.share_button'.getString(context),
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () => ref.read(checkInControllerProvider.notifier).openSettings(),
+                      child: AppText('location_checkin.settings_button'.getString(context)),
+                    ),
                   ],
                 ),
               ),

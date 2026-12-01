@@ -130,7 +130,7 @@ class _FakeDb implements OfflineDb {
   @override
   Future<void> releaseFlushLease(String owner) async {}
   @override
-  Future<void> addConflict({required String label, required String url, required String reason, bool dropped = true}) async =>
+  Future<void> addConflict({required String label, required String url, required String reason, bool dropped = true, String? method, String? body}) async =>
       conflicts.add('$label: $reason');
   @override
   Future<CachedEntity?> readCache(String url) async => null;

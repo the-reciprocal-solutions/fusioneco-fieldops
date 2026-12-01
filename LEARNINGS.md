@@ -75,6 +75,9 @@ Entries marked **Source:** were carried over on 2026-09-25 from `fusion-eco-serv
 
 ## Auth, session and location gate
 
+### The location card needs its own way to Settings, and testing it has two traps (2026-12-01)
+**What happened:** on an iPhone the check-in card showed "Please enable location access to check in." with only "Share Location", so the technician was stuck. **Cause:** once permission is refused for good, the OS never shows the prompt again. **Fix:** an "Open Settings" button (location settings when services are off, else the app's page; iOS opens the app's page for both). **What to watch:** (1) a server address saved on the phone (`apiBaseUrl`, from the login screen) beats `--dart-define`. Here it was `http://localhost:5002`, so the admin Home just spun until `adb reverse tcp:5002 tcp:5002`. (2) To raise the card without editing the database, start the server with `TECHNICIAN_LOCATION_STALE_MS=60000`. Also, the CPH2667 refuses `adb shell pm revoke`. **State:** gate tests and full `flutter test` pass (1538, 3 skipped); iPhone check owed (P-040).
+
 ### Two sign-ins in one app: keep keystore names apart, and only fall through on "not a technician" (2026-10-31)
 **What happened:** the admin app moved into FieldOps (docs/admin-side.md). Both apps stored their tokens as `token` / `refresh_token`. **Cause/risk:** with both sides in one process, FieldOps' background sync (WorkManager, its own `ApiClient`) would find an admin's refresh token and send it to `/api/auth/technician-refresh`. The server refuses it, and since refresh tokens rotate on every use, a refused or reused token can end the admin's session. **Fix:** the admin `SecureStore` uses `admin_token` / `admin_refresh_token`. The sign-in screen tries the admin login only on `400 "Technician not found"`, so a technician's wrong password never adds a failed "user" login to the audit log. **What to watch:** any new store or provider shared by the two sides needs its own key names. Example: a second `session` prefs key would make `AppRoot` think the wrong side is signed in. The server message "Technician not found" is now a contract (authController.ts `TechnicianLogin`); don't reword it. **State:** built, tests pass, phone run owed (P-035).
 
@@ -236,6 +239,11 @@ Entries marked **Source:** were carried over on 2026-09-25 from `fusion-eco-serv
 ---
 
 ## Flutter, UI and i18n
+
+- 2026-11-30 · **Widget tests of anything with `TechCard` need `theme: AppTheme.build()`.** Without it the card throws
+  "Null check operator used on a null value" and every finder then reports nothing found, which reads like a broken
+  screen. Cause: the card reads theme extensions that only the app theme registers. Watch: copy the `MaterialApp` setup
+  from `test/day_brief_card_test.dart`. State: fixed in `test/service_history_section_test.dart`.
 
 ### Never `push` a bottom-nav branch route (2026-09-07)
 **What happened:** The app crashed with `!keyReservation.contains(key)`. **Cause:** pushing a `StatefulShellRoute` branch path onto the root navigator reserves that branch's navigator key a second time. **Fix:** switch branches (`dashboard`, `overview`, `orders`, `invites`, `profile`) with `context.go`. `Routes.isShellBranch()` exists for this check. **What to watch:** notification or deep-link handlers that `push` a route they got from the server.
@@ -689,4 +697,12 @@ Design: [docs/certification-boc.md](docs/certification-boc.md). Server: `../fusi
 
 ### Driving the phone from Git Bash (2026-11-14)
 `adb shell cat /sdcard/x` from Git Bash becomes `C:/Program Files/Git/sdcard/x` → `export MSYS_NO_PATHCONV=1`. `cmd connectivity airplane-mode enable` leaves Wi-Fi connected on this phone (OPPO/OnePlus) → also `svc wifi disable; svc data disable`, check `dumpsys connectivity | grep "Active default network"` = none. `adb reverse tcp:5002 tcp:5002` survives airplane mode (USB) but not an adb restart. Flutter widgets show in `uiautomator dump` as content-desc, so taps can go by label (scratchpad `ph.sh`).
+
+## Site records (RFI, daily log, observation, task)
+
+### 2026-11-19 - the module lives in the admin app, and several files per queued write need no queue change here
+- **What happened:** the server catalog has a `site_records` module (gate: construction handover) and the plan said "FieldOps app". The technician app refuses partner accounts and in-house technicians are not project members, so the only people who hold project tool levels on a phone are an Admin or a Vendor, who sign in to the **admin sub-app**.
+- **Fix:** follow the certification precedent: FieldOps widgets (`lib/features/site_records/`) in `TechThemed`, on the admin session's offline queue (`certSyncClientProvider`), module screen registered in `lib/admin/features/modules/specs.dart`, routes in the admin router, guard in `catalog_guard.dart`. `SyncClient.syncRequest` already takes `attachments: [...]` (unlike the web queue, which needed a change), so photos are just several `QueuedAttachment`s with distinct `__site_photo_N__` placeholders.
+- **Watch:** a new field module for admins must add all three: spec, route + guard branch (`segments.first == 'site'`), and the TechThemed wrapper (a technician widget under the admin theme crashes on `context.accents`). The register URL string is also the cache key: keep `recordListUrl` identical to the server manifest and the web.
+- **State:** built, analyzed and unit-tested; not run on a device (P-038).
 

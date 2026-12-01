@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/certification/cert_home_screen.dart';
+import '../../features/site_records/site_home_screen.dart';
+import '../../features/site_records/site_record_screen.dart';
+import '../../features/site_records/site_register_screen.dart';
 import '../../features/certification/cert_item_pager_screen.dart';
 import '../../features/certification/cert_reinspect_screen.dart';
 import '../cert/admin_cert_sync.dart';
@@ -96,6 +99,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/certification/reinspect/:projectId',
         builder: (context, state) => TechThemed(child: CertReinspectScreen(projectId: state.pathParameters['projectId'] ?? '')),
+      ),
+      // Site records screens (lib/features/site_records): FieldOps widgets on the admin session's offline queue.
+      GoRoute(path: '/site', builder: (context, state) => const TechThemed(child: SiteHomeScreen())),
+      GoRoute(
+        path: '/site/:type',
+        builder: (context, state) => TechThemed(child: SiteRegisterScreen(type: state.pathParameters['type'] ?? '', projectId: state.uri.queryParameters['projectId'])),
+      ),
+      GoRoute(
+        path: '/site/:type/:id',
+        builder: (context, state) => TechThemed(
+          child: SiteRecordScreen(type: state.pathParameters['type'] ?? '', id: state.pathParameters['id'] ?? '', projectId: state.uri.queryParameters['projectId']),
+        ),
       ),
       GoRoute(
         path: '/alert/:key',

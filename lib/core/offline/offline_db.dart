@@ -80,7 +80,12 @@ class PendingMutation {
     this.attachments = const [],
     this.entityType,
     this.entityId,
+    this.userId,
   });
+
+  /// The signed-in user who queued this write (schema v12). A write is only
+  /// ever sent under that user's session; null on rows queued before v12.
+  final String? userId;
 
   final String clientMutationId;
   final String method;
@@ -143,6 +148,7 @@ class PendingMutation {
       attachments: attachments,
       entityType: row['entity_type'] as String?,
       entityId: row['entity_id'] as String?,
+      userId: row['user_id'] as String?,
     );
   }
 
@@ -159,6 +165,7 @@ class PendingMutation {
         : jsonEncode(attachments.map((a) => a.toJson()).toList()),
     'entity_type': entityType,
     'entity_id': entityId,
+    'user_id': userId,
   };
 }
 
@@ -170,6 +177,8 @@ class SyncConflict {
     required this.reason,
     required this.at,
     required this.dropped,
+    this.method,
+    this.body,
   });
 
   final int id;
@@ -179,6 +188,11 @@ class SyncConflict {
   final DateTime at;
   final bool dropped;
 
+  /// The refused request, kept so it can be edited and resent. Null on rows
+  /// logged before v11 and on notices that were never a refused write.
+  final String? method;
+  final String? body;
+
   factory SyncConflict.fromRow(Map<String, Object?> row) => SyncConflict(
     id: row['id'] as int,
     label: row['label'] as String? ?? 'Change',
@@ -186,6 +200,8 @@ class SyncConflict {
     reason: row['reason'] as String? ?? '',
     at: DateTime.fromMillisecondsSinceEpoch(row['at'] as int),
     dropped: (row['dropped'] as int? ?? 1) == 1,
+    method: row['method'] as String?,
+    body: row['body'] as String?,
   );
 }
 
@@ -824,7 +840,7 @@ class OfflineDb
   }
 
   /// The schema version [open] creates or upgrades to.
-  static const schemaVersion = 10;
+  static const schemaVersion = 12;
 
   static Future<OfflineDb> open({required String passphrase}) async {
     final dir = await getDatabasesPath();
@@ -857,7 +873,8 @@ class OfflineDb
         created_at INTEGER NOT NULL,
         attachments_json TEXT,
         entity_type TEXT,
-        entity_id TEXT
+        entity_id TEXT,
+        user_id TEXT
       )
     ''');
     await db.execute(
@@ -887,7 +904,9 @@ class OfflineDb
         url TEXT,
         reason TEXT,
         at INTEGER NOT NULL,
-        dropped INTEGER NOT NULL DEFAULT 1
+        dropped INTEGER NOT NULL DEFAULT 1,
+        method TEXT,
+        body TEXT
       )
     ''');
     await db.execute(_createC2oAssetsSql);
@@ -915,6 +934,14 @@ class OfflineDb
   /// v9 → v10: AR floor packs (ar_manifests, ar_tiles, ar_features,
   /// ar_markers, ar_corners, ar_grid_lines, ar_progress, ar_prefs).
   /// New tables only, so every existing row reads back unchanged.
+  /// v10 → v11: two nullable columns on `conflicts` (method, body) so a
+  /// refused write keeps its request and can be edited / resent. ADD COLUMN
+  /// only: existing conflict rows keep every value and read back with null.
+  /// v11 → v12: cache + queue belong to the user who saved them. ADD COLUMN
+  /// `user_id` on `pending_mutations` (existing queued writes keep every value;
+  /// they read back with a null owner). Cache rows written before v12 have no
+  /// owner in their key (`u:<userId>|<url>`), so they are deleted: they are
+  /// only copies of server data, never unsent work.
   static Future<void> upgradeSchema(Database db, int oldVersion, int newVersion) async {
     // Each step runs once, only when this upgrade crosses its version —
     // bounded by [newVersion] too, so a test can stop at any version.
@@ -957,6 +984,14 @@ class OfflineDb
     }
     if (step(10)) {
       await _createArTables(db);
+    }
+    if (step(11)) {
+      await db.execute('ALTER TABLE conflicts ADD COLUMN method TEXT');
+      await db.execute('ALTER TABLE conflicts ADD COLUMN body TEXT');
+    }
+    if (step(12)) {
+      await db.execute('ALTER TABLE pending_mutations ADD COLUMN user_id TEXT');
+      await db.delete('cached_entities', where: "url NOT LIKE 'u:%'");
     }
   }
 
@@ -1281,8 +1316,12 @@ class OfflineDb
     required String url,
     required String reason,
     bool dropped = true,
+    String? method,
+    String? body,
   }) async {
     await _db.insert('conflicts', {
+      'method': method,
+      'body': body,
       'label': label,
       'url': url,
       'reason': reason,

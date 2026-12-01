@@ -1,4 +1,5 @@
 import '../../../features/certification/cert_home_screen.dart';
+import '../../../features/site_records/site_home_screen.dart';
 import '../../cert/admin_cert_sync.dart';
 import '../efficiency/efficiency_pages.dart';
 import '../photo_twin/photo_twin_screens.dart';
@@ -22,6 +23,7 @@ final moduleSpecs = <String, ModuleSpec>{
   // Certification / BOC readiness: the technician screens on the admin's own
   // offline queue (lib/admin/cert/admin_cert_sync.dart); routes in the admin router.
   'certification': ModuleSpec(moduleId: 'certification', screen: (m) => const TechThemed(child: CertHomeScreen())),
+  'site_records': ModuleSpec(moduleId: 'site_records', screen: (m) => const TechThemed(child: SiteHomeScreen())),
   // Building Efficiency: one screen per page over the shared summary.
   for (final page in effWebPath.keys) 'efficiency:$page': ModuleSpec(moduleId: 'efficiency:$page', screen: (m) => EffPageScreen(module: m, pageId: page)),
 };

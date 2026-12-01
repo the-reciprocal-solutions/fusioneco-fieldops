@@ -3,6 +3,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 
@@ -89,12 +91,21 @@ class SyncClient {
     required QueueBus bus,
     Connectivity? connectivity,
     void Function()? onEnqueued,
-  }) : _api = api,
+    String? Function()? currentUserId,
+  }) : _currentUserId = currentUserId ?? _noUser,
+       _api = api,
        _db = db,
        _bus = bus,
        _connectivity = connectivity ?? Connectivity(),
        _onEnqueued = onEnqueued,
        _leaseOwner = api.newMutationId();
+
+  static String? _noUser() => null;
+
+  /// Who is signed in right now. Cached reads/writes are keyed by it and a
+  /// queued write is only sent while its owner is signed in. Every production
+  /// client passes it (providers.dart, admin_cert_sync.dart, background_sync).
+  final String? Function() _currentUserId;
 
   final ApiClient _api;
   final OfflineDb _db;
@@ -185,12 +196,25 @@ class SyncClient {
     _pollTimer = null;
   }
 
-  String cacheKey(String url, Map<String, dynamic>? query) {
-    if (query == null || query.isEmpty) return url;
+  /// The cache slot for a GET: `u:<userId>|<url>?<query>`. The owner is part
+  /// of the key, so two users on one phone never read each other's lists.
+  String cacheKey(String url, Map<String, dynamic>? query) =>
+      scopedCacheKey(_currentUserId(), url, query);
+
+  @visibleForTesting
+  static String scopedCacheKey(String? userId, String url, Map<String, dynamic>? query) {
+    final prefix = 'u:${userId ?? ''}|';
+    if (query == null || query.isEmpty) return '$prefix$url';
     final keys = query.keys.toList()..sort();
     final qs = keys.map((k) => '$k=${query[k]}').join('&');
-    return '$url?$qs';
+    return '$prefix$url?$qs';
   }
+
+  /// The queue as this user may send it: their own writes plus unowned ones
+  /// (queued before schema v12). Another user's writes stay on disk, unsent.
+  @visibleForTesting
+  static List<PendingMutation> sendableFor(String? userId, List<PendingMutation> all) =>
+      [for (final m in all) if (m.userId == null || m.userId == userId) m];
 
   Future<SyncedRead<dynamic>> syncGet(
     String url, {
@@ -379,6 +403,7 @@ class SyncClient {
         ],
         entityType: entityType,
         entityId: entityId,
+        userId: _currentUserId(),
       ),
     );
     _bus.notify();
@@ -448,7 +473,7 @@ class SyncClient {
     });
 
     try {
-      final pending = await _db.listMutations();
+      final pending = sendableFor(_currentUserId(), await _db.listMutations());
       if (pending.isEmpty) return;
       final replayed = <ReplayedWrite>[];
 
@@ -569,6 +594,8 @@ class SyncClient {
                 label: mutation.label,
                 url: mutation.url,
                 reason: e.message,
+                method: mutation.method,
+                body: _encodeBodyForConflict(mutation.body),
               );
               await _db.deleteMutation(mutation.clientMutationId);
               _lastStatus.remove(mutation.clientMutationId);
@@ -754,6 +781,16 @@ class SyncClient {
       );
     }
     _bus.notify();
+  }
+
+  /// The refused request body as JSON text for the conflict log (null when there is none or it cannot be encoded).
+  static String? _encodeBodyForConflict(dynamic body) {
+    if (body == null) return null;
+    try {
+      return jsonEncode(body);
+    } catch (_) {
+      return null;
+    }
   }
 
   dynamic _substitute(dynamic body, String? placeholder, String url) {

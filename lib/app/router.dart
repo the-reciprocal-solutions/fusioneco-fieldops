@@ -152,6 +152,11 @@ abstract final class Routes {
   static String certInspection(String id, {String? item}) =>
       Uri(path: '/certification/inspection/$id', queryParameters: item == null ? null : {'item': item}).toString();
   static String certReinspect(String projectId) => '/certification/reinspect/$projectId';
+
+  // Site records: RFIs, daily logs, observations, tasks (docs/site-records.md). Shown in the admin app (Admin / Vendor).
+  static const site = '/site';
+  static String siteRegister(String type, String projectId) => Uri(path: '/site/$type', queryParameters: {'projectId': projectId}).toString();
+  static String siteRecord(String type, String id, String projectId) => Uri(path: '/site/$type/$id', queryParameters: {'projectId': projectId}).toString();
   static String permitDetail(String id) => '/permits/$id';
 
   /// A scanned worksite QR (`/permit-check/<token>`) lands on the resolver
